@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "gpuemu_corpus_commit": "4a3ddd50c9be36ea0269c164c005619111ef17ea",
+  "gpuemu_corpus_commit": "f29fc5251cdd0dd9423d0e09f833701bfb9e9ae5",
   "hardware": {
     "cpu": "Intel Core Ultra 9 285H",
     "gpu": "none",

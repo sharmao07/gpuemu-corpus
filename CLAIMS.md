@@ -14,9 +14,9 @@ Last checked: 2026-12-17.
 | Claim | Evidence | Command | Commit |
 |---|---|---|---|
 | 28 ops: 17 controls, 11 buggy variants | `gpuemu_corpus/data/*/meta.json` | `pytest tests/test_receipts.py::test_corpus_shape` | every commit (CI) |
-| Controls: 13 Triton + 4 numpy; 22 ops are Triton (`requires_gpu: true`), 6 numpy | same files | `python -c` over `meta.json` (`source`, `requires_gpu`) | `4a3ddd5` |
+| Controls: 13 Triton + 4 numpy; 22 ops are Triton (`requires_gpu: true`), 6 numpy | same files | `python -c` over `meta.json` (`source`, `requires_gpu`) | `f29fc52` |
 | `benchmark_verdict` is `pass` for all 28 ops | same files | `pytest tests/test_receipts.py` | every commit (CI) |
-| 26 of 28 ops have `notes` | same files | as above | `4a3ddd5` |
+| 26 of 28 ops have `notes` | same files | as above | `f29fc52` |
 
 ## Headline (P1, arXiv:2606.20128v2)
 
