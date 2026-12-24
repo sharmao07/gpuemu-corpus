@@ -5,10 +5,10 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 [![docs](https://github.com/skelf-labs/gpuemu-corpus/actions/workflows/docs.yml/badge.svg)](https://skelf-labs.github.io/gpuemu-corpus/)
 
-Test any GPU-kernel correctness check against 10 seeded LLM-style kernel bugs and 16
+Test any GPU-kernel correctness check against 11 seeded LLM-style kernel bugs and 17
 correct controls, and regenerate the tables behind the four gpuemu papers.
 
-It holds a 26-op kernel corpus, the experiment drivers that exercise it, the analysis
+It holds a 28-op kernel corpus, the experiment drivers that exercise it, the analysis
 scripts, and the receipts for the published numbers. It is the companion dataset to
 [gpuemu](https://github.com/skelf-labs/gpuemu), a public release from
 [Skelf Labs](https://github.com/skelf-labs).
@@ -17,22 +17,23 @@ scripts, and the receipts for the published numbers. It is the companion dataset
 
 ## Headline result
 
-The one-shape `allclose` check that kernel benchmarks use passes **all 10 buggy kernels**.
+On the original 26 ops, the one-shape `allclose` check passes **all 10 buggy kernels**.
 gpuemu's seeded fp64 oracle flags **10/10 bugs and 0/16 controls on each of 5 GPU
 classes** (RTX 3060, A10, L40S, A100 SXM4, H100 NVL).
 Receipt: [`results/paper/p1_cross_gpu_verdicts.csv`](results/paper/p1_cross_gpu_verdicts.csv)
 (transcribed from P1, [arXiv:2606.20128](https://arxiv.org/abs/2606.20128), Fig. 2). The raw
 GPU run files are not public, so this number cannot be re-run from here.
 
-**What a CPU reproduces:** 4 of the 10 bugs and 10 of the 16 controls run without a GPU.
-All 4 bugs are flagged and none of the 10 controls is:
-[`results/cpu-local/`](results/cpu-local), [`results/cpu-ptx/`](results/cpu-ptx). CI re-runs
+**What a CPU reproduces:** 5 of the 11 bugs and 11 of the 17 controls run without a GPU.
+The CPU runs flag 4 bugs and no controls. Uniform logits in [-10, 10] miss
+the log-softmax bug. The [boundary test](tests/test_log_softmax.py) exposes it with [0, -200].
+See [the local results](results/cpu-local) and [the PTX results](results/cpu-ptx). CI re-runs
 both on every push and fails if a verdict or count changes. Every number here has a row in
 [CLAIMS.md](CLAIMS.md); [`results/README.md`](results/README.md) explains each file.
 
 ## What the corpus is
 
-The corpus holds 26 ops: 16 correct controls and 10 buggy variants that
+The corpus holds 28 ops: 17 correct controls and 11 buggy variants that
 reproduce mistakes typical of LLM-written kernels (a dropped constant, `acc=`
 instead of `acc+=`, a missing scale or rescale). Every buggy variant is
 recorded with `benchmark_verdict: "pass"`: the one-shape check that kernel
@@ -46,7 +47,7 @@ How it maps to the four papers:
 
 - **P1** fuzzes every op and contrasts gpuemu's verdict with the benchmark
   verdict (`drivers/p1_llm_kernels.py`, `analysis/p1_table.py`): 9/9 bugs and 0/15
-  controls flagged on the 24-op single-GPU run, 10/10 and 0/16 on this 26-op corpus
+  controls flagged on the 24-op single-GPU run, 10/10 and 0/16 on the original 26-op corpus
   on each of 5 GPUs.
 - **P2** calibrates per-op tolerances from the controls' passing cases and
   scores them on the buggy variants (`analysis/p2_calibrate.py`).
@@ -112,7 +113,7 @@ Triton kernels on a CPU, use `--oracle ptx` (commands in
 ```bash
 python3 drivers/p1_llm_kernels.py --run-id my-p1 --out data/my-p1 \
     --corpus gpuemu_corpus/data --iters 8 \
-    --kernels softmax,softmax_llm_buggy,layernorm,matmul   # drop on a GPU host
+    --kernels softmax,softmax_llm_buggy,layernorm,matmul,log_softmax,log_softmax_llm_buggy   # drop on a GPU host
 python3 analysis/p1_table.py my-p1
 python3 analysis/summarize.py my-p1
 ```
@@ -156,12 +157,12 @@ Triton kernels does. See [`docs/kernelbench.md`](docs/kernelbench.md).
 
 ## Development and held-out items
 
-**Nothing was held out.** All 26 ops (16 controls, 10 bugs) were used while building
+**Nothing was held out.** All 26 original ops (16 controls, 10 bugs) were used while building
 gpuemu, choosing its defaults and writing all four papers, so every number in
 [`results/paper/`](results/paper) is in-sample.
 
-- The 10 bugs were seeded by the authors to imitate documented LLM transcription errors
-  (P1 §6). `source: llm:demo*` in `meta.json` means LLM-style, not LLM-generated.
+- The 10 original bugs were seeded by the authors to imitate documented LLM transcription errors
+  (P1 §6). `source: llm:demo*` in `meta.json` identifies a seeded pattern. The later log-softmax pair was developed with Codex assistance.
 - P2 fits its tolerances on control cases and scores recall on the buggy variants of the
   same ops, from the same run. The 1.5× margin was fixed before scoring, but there is no
   held-out split (P2 names leave-one-run-out validation as future work).
@@ -180,7 +181,7 @@ exists yet.
 - **The paper scripts need a private harness.** `scripts/replay_from_b2.py`,
   `scripts/run_p4_cross_gpu.py` and `analysis/make_figures.py` are here so the method is
   visible, but they need the papers' private harness and B2 credentials.
-- **A CPU covers 4 of the 10 bugs and 10 of the 16 controls.** The other 12 Triton ops use
+- **A CPU covers 5 of the 11 bugs and 11 of the 17 controls.** The other 12 Triton ops use
   shared memory, barriers, warp shuffles or `bfe`, which gpuemu's PTX interpreter cannot
   run yet, so they need a CUDA GPU. `--oracle ptx` is fp32 only.
 - **P3 needs a gpuemu daemon** and **P4 needs a CUDA GPU** (PTX/SASS capture and CUDA-event
@@ -192,18 +193,19 @@ exists yet.
   P1. The P1 preprint cites `run-20260611-095210-889b18` for the single-GPU run;
   `a70b33` cannot be checked from public files.
 - **Nothing is held out** (see above).
-- **Two ops have no `notes`**, and the 4 numpy ops have no `requires_gpu` field.
+- **Two ops have no `notes`**, and the 6 numpy ops have no `requires_gpu` field.
 
 ## Corpus details
 
-The 16 correct controls are 13 Triton kernels (`softmax_triton`,
+The 17 correct controls are 13 Triton kernels (`softmax_triton`,
 `gelu_triton`, `silu_triton`, `rmsnorm_triton`, `l2norm_triton`,
 `leaky_relu_triton`, `relu_triton`, `sigmoid_triton`, `tanh_triton`,
 `elu_triton`, `matmul_triton`, `attention_triton`,
-`flash_attention_triton`) plus 3 numpy baselines (`softmax`, `layernorm`,
+`flash_attention_triton`) plus 4 numpy baselines (`softmax`, `log_softmax`, `layernorm`,
 `matmul`).
 
-The 10 buggy variants seed documented LLM-transcription patterns:
+The 11 buggy variants seed documented LLM-transcription patterns:
+`log_softmax_llm_buggy` (underflow before taking the log),
 `softmax_llm_buggy`, `softmax_triton_buggy`, `gelu_triton_buggy`
 (drops the leading `0.5` factor), `silu_triton_buggy`,
 `rmsnorm_triton_buggy`, `l2norm_triton_buggy`, `leaky_relu_triton_buggy`,

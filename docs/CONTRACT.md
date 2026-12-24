@@ -80,7 +80,7 @@ reference scripts are shared per family (`meta.json` names the one it uses).
 | `meta.json` field | Meaning |
 |---|---|
 | `name` | Op name (equals the directory name). |
-| `source` | Who wrote the kernel: `human`, `human:triton`, `llm:demo` or `llm:demo-triton`. Buggy variants are author-seeded imitations of LLM mistakes. |
+| `source` | Who wrote the kernel: `human`, `human:triton`, `ai-assisted`, `llm:demo` or `llm:demo-triton`. Buggy variants are author-seeded imitations of LLM mistakes. |
 | `benchmark_verdict` | The one-shape benchmark check's verdict. `pass` for every op. |
 | `input_names` | Names of the kernel's inputs, in order. |
 | `reference` | Path of the fp64 reference script, relative to the corpus directory. |
@@ -88,7 +88,7 @@ reference scripts are shared per family (`meta.json` names the one it uses).
 | `dtypes` | Dtypes the op is fuzzed in. |
 | `tolerances` | Per-dtype absolute tolerance. |
 | `notes` | Free text: what the op is and, for a buggy variant, what was seeded. Missing on 2 ops. |
-| `requires_gpu` | `true` for the 22 Triton ops (their kernels need CUDA, or `--oracle ptx`); absent on the 4 numpy ops. |
+| `requires_gpu` | `true` for the 22 Triton ops (their kernels need CUDA, or `--oracle ptx`); absent on the 6 numpy ops. |
 | `op_schema` | Shape generator for gpuemu's fuzzer: `name`, `dims`, `inputs`, `output`. |
 
 Python API (`import gpuemu_corpus`): `corpus_dir()`, `list_ops()`, `meta(name)`,

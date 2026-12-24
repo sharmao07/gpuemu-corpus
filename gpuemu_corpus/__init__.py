@@ -1,6 +1,6 @@
-"""gpuemu-corpus — validated 26-op kernel corpus.
+"""gpuemu-corpus — 28-op kernel corpus.
 
-The corpus is the same one P1–P4 was measured on: 16 correct controls + 10
+The log-softmax pair extends the original P1–P4 set of 16 controls and 10
 LLM-style buggy variants across Triton kernels and numpy baselines (softmax,
 gelu, silu, rmsnorm, l2norm, leaky_relu, relu, sigmoid, tanh, elu, layernorm,
 matmul, attention, flash-attention).

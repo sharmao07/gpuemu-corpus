@@ -20,7 +20,7 @@ from gpuemu_corpus.export import export_kernelbench, main
 
 # The corpus kernels that are numpy stand-ins and run on a CPU; every other
 # kernel is Triton and needs a CUDA GPU.
-CPU_KERNELS = {"softmax", "layernorm", "matmul", "softmax_llm_buggy"}
+CPU_KERNELS = {"softmax", "layernorm", "matmul", "softmax_llm_buggy", "log_softmax", "log_softmax_llm_buggy"}
 
 
 @pytest.fixture(scope="module")
@@ -38,8 +38,8 @@ def test_every_op_is_exported_with_a_manifest_entry(export):
     out, manifest = export
     probs = manifest["problems"]
     assert [p["op"] for p in probs] == sorted(list_ops())
-    assert sum(p["label"] == "buggy" for p in probs) == 10
-    assert sum(p["label"] == "control" for p in probs) == 16
+    assert sum(p["label"] == "buggy" for p in probs) == 11
+    assert sum(p["label"] == "control" for p in probs) == 17
     assert json.loads((out / "manifest.json").read_text()) == manifest
     for p in probs:
         m = meta(p["op"])
@@ -120,7 +120,7 @@ def test_exported_reference_equals_the_reference_script(export):
         np.testing.assert_array_equal(got, want, err_msg=p["op"])
 
 
-def test_cpu_kernels_under_kernelbench_rule_controls_pass_and_the_buggy_one_fails(export):
+def test_cpu_kernels_under_kernelbench_rule_on_exported_inputs(export):
     """KernelBench's fp32 check (allclose, atol = rtol = 1e-4) on the exported
     inputs, for the corpus kernels that run on a CPU."""
     torch = pytest.importorskip("torch")
@@ -136,7 +136,8 @@ def test_cpu_kernels_under_kernelbench_rule_controls_pass_and_the_buggy_one_fail
         ok = torch.allclose(new, ref, atol=1e-4, rtol=1e-4)
         # softmax_llm_buggy leaks padding into the denominator because the
         # exported H (1025) is not a multiple of its 128-wide block.
-        assert ok == (p["label"] == "control"), p["op"]
+        # The exported logits are too close for log(softmax) to underflow.
+        assert ok == (p["op"] != "softmax_llm_buggy"), p["op"]
 
 
 def test_triton_solutions_load_and_ask_for_a_gpu_on_cpu(export):

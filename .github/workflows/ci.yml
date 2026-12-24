@@ -84,7 +84,7 @@ jobs:
         run: |
           uv run --no-sync python drivers/p1_llm_kernels.py --run-id cpu-local \
             --out "$RUNNER_TEMP/cpu-local" --corpus gpuemu_corpus/data --oracle local \
-            --iters 30 --seed 0 --kernels softmax,softmax_llm_buggy,layernorm,matmul
+            --iters 30 --seed 0 --kernels softmax,softmax_llm_buggy,layernorm,matmul,log_softmax,log_softmax_llm_buggy
           uv run --no-sync python scripts/check_receipts.py "$RUNNER_TEMP/cpu-local" results/cpu-local
       - name: Reproduce results/cpu-ptx
         env:

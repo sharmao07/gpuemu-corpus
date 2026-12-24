@@ -14,7 +14,7 @@ Aggregates ErrorStats from accumulated P1 runs and reports:
      previously failed and now pass) and recall preserved on buggy kernels.
 
 The buggy-to-correct map is derived from corpus names, with an explicit
-override for softmax_llm_buggy. Every buggy variant must have a control.
+mapping for the two _llm_buggy variants. Every buggy variant must have a control.
 
 Usage: python3 analysis/p2_calibrate.py [--data-dir ../data] [--corpus gpuemu_corpus/data]
 """
@@ -40,7 +40,10 @@ def _buggy_to_correct(corpus: Path) -> dict[str, str]:
     for name in sorted(names):
         if not name.endswith("_buggy"):
             continue
-        control = "softmax_triton" if name == "softmax_llm_buggy" else name.removesuffix("_buggy")
+        control = {
+            "softmax_llm_buggy": "softmax_triton",
+            "log_softmax_llm_buggy": "log_softmax",
+        }.get(name, name.removesuffix("_buggy"))
         if control not in names or control.endswith("_buggy"):
             raise ValueError(f"Buggy kernel {name!r} has no control {control!r} in {corpus}")
         mapping[name] = control

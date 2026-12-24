@@ -47,18 +47,23 @@ Each directory has the driver's `results.jsonl` (one row per case),
 with the reason), `p1_table.md` (the rendered table) and `run.json` (commit,
 command, seed, versions, hardware).
 
-- **cpu-local**: the four numpy ops (3 controls, 1 bug), fp32 and fp16,
+- **cpu-local**: the six numpy ops (4 controls, 2 bugs), fp32 and fp16,
   30 cases each, through the local oracle (numpy mini-fuzzer + the op's fp64
   reference + the op's tolerance). Result: `softmax_llm_buggy` fails 7/30;
-  the 3 controls fail 0/90.
-- **cpu-ptx**: every op is attempted. The 10 fp32 elementwise Triton ops (7
+  the 4 controls fail 0/120. Uniform inputs miss `log_softmax_llm_buggy` (0/30).
+  Its softmax can round to zero for logits [0, -200], so taking the log yields
+  negative infinity. Increasing row length alone within the schema cannot
+  trigger this on [-10, 10]: even exp(-20)/1025 is well above fp32 underflow.
+- **cpu-ptx**: CI attempts every op. The original run covered 26 ops.
+  The two new NumPy entries in `not_run` document exclusions added since
+  that run. They have no Triton kernel and add no measured PTX rows. The 10 fp32 elementwise Triton ops (7
   controls, 3 bugs) are compiled to `sm_86` PTX by Triton 3.9.0 and run on
   gpuemu's CPU PTX interpreter, 30 cases each. Result: the 3 bugs fail
-  29/30, 29/30 and 30/30; the 7 controls fail 0/210. The other 16 ops get no
+  29/30, 29/30 and 30/30; the 7 controls fail 0/210. The other 18 ops get no
   verdict (shared memory, warp shuffles, `bfe`, or not a Triton kernel).
 
-Together: **4 of the 10 seeded bugs and 10 of the 16 controls run on a
-CPU; all 4 bugs are flagged and none of the 10 controls is.** The other 6
+Together: **5 of the 11 seeded bugs and 11 of the 17 controls run on a
+CPU; 4 bugs are flagged and none of the 11 controls is.** The other 6
 bugs and 6 controls need a GPU (or a larger interpreter) and are covered
 only by `paper/`.
 
@@ -76,7 +81,7 @@ uv sync --locked --extra ptx --python 3.12
 # cpu-local
 python drivers/p1_llm_kernels.py --run-id cpu-local --out results/cpu-local \
     --corpus gpuemu_corpus/data --oracle local --iters 30 --seed 0 \
-    --kernels softmax,softmax_llm_buggy,layernorm,matmul
+    --kernels softmax,softmax_llm_buggy,layernorm,matmul,log_softmax,log_softmax_llm_buggy
 
 # cpu-ptx: build the interpreter's runner in a gpuemu checkout first
 #   (cd ../gpuemu && cargo build --release --locked -p gpuemu-ptx --example ptx_run)

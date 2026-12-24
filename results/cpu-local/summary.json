@@ -16,6 +16,32 @@
       "illusion": false
     },
     {
+      "kernel": "log_softmax",
+      "source": "ai-assisted",
+      "benchmark_verdict": "pass",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "failure_kinds": {},
+      "min_failing_numel": null,
+      "min_failing_shape": null,
+      "gpuemu_verdict": "pass",
+      "illusion": false
+    },
+    {
+      "kernel": "log_softmax_llm_buggy",
+      "source": "llm:demo",
+      "benchmark_verdict": "pass",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "failure_kinds": {},
+      "min_failing_numel": null,
+      "min_failing_shape": null,
+      "gpuemu_verdict": "pass",
+      "illusion": false
+    },
+    {
       "kernel": "matmul",
       "source": "human",
       "benchmark_verdict": "pass",

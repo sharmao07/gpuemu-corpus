@@ -26,15 +26,19 @@ def _rows(path: Path) -> list[dict]:
 
 
 def test_corpus_shape():
-    assert len(CORPUS_OPS) == 26
-    assert len(BUGGY) == 10
+    assert len(CORPUS_OPS) == 28
+    assert len(BUGGY) == 11
+    metas = [json.loads((ROOT / "gpuemu_corpus" / "data" / op / "meta.json").read_text())
+             for op in CORPUS_OPS]
+    assert all(m["benchmark_verdict"] == "pass" for m in metas)
+    assert sum(bool(m.get("notes")) for m in metas) == 26
 
 
 def test_paper_cross_gpu_receipt_matches_headline():
     """P1 Fig. 2: on each of 5 GPU classes, 10/10 bugs fail and 16/16 controls pass."""
     rows = _rows(RESULTS / "paper" / "p1_cross_gpu_verdicts.csv")
     assert len(rows) == 26 * 5
-    assert {r["op"] for r in rows} == set(CORPUS_OPS)
+    assert {r["op"] for r in rows} == set(CORPUS_OPS) - {"log_softmax", "log_softmax_llm_buggy"}
     for gpu in {r["gpu"] for r in rows}:
         sub = [r for r in rows if r["gpu"] == gpu]
         assert len(sub) == 26
@@ -92,10 +96,14 @@ def test_cpu_receipt_is_complete(run):
         assert k["total"] == total[k["kernel"]] == meta["iterations_per_op"]
         assert k["failed"] == failed[k["kernel"]]
         assert k["gpuemu_verdict"] == ("fail" if k["failed"] else "pass")
-    # every buggy op that ran is flagged; no control that ran is flagged
+    # Uniform [-10, 10] cannot trigger log(softmax) underflow.
+    detected = BUGGY - {"log_softmax_llm_buggy"}
     for k in summary["kernels"]:
-        assert (k["failed"] > 0) == (k["kernel"] in BUGGY), k["kernel"]
+        assert (k["failed"] > 0) == (k["kernel"] in detected), k["kernel"]
     ran = {k["kernel"] for k in summary["kernels"]}
+    if run == "cpu-local":
+        assert ran == {"softmax", "softmax_llm_buggy", "layernorm", "matmul",
+                       "log_softmax", "log_softmax_llm_buggy"}
     assert ran.isdisjoint(summary.get("not_run", {}))
     assert ran | set(summary.get("not_run", {})) <= set(CORPUS_OPS)
 

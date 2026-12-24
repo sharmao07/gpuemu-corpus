@@ -33,8 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_list_ops_and_meta_integrity():
     ops = list_ops()
-    assert len(ops) == 26
-    assert len(set(ops)) == 26
+    assert len(ops) == 28
+    assert len(set(ops)) == 28
 
     cdir = corpus_dir()
     for name in ops:
@@ -81,7 +81,7 @@ def test_local_oracle_p1_cpu_ops(tmp_path):
             "--corpus",
             str(corpus_dir()),
             "--kernels",
-            "softmax,softmax_llm_buggy,layernorm,matmul",
+            "softmax,softmax_llm_buggy,layernorm,matmul,log_softmax,log_softmax_llm_buggy",
             "--iters",
             "2",
             "--seed",
@@ -111,4 +111,6 @@ def test_local_oracle_p1_cpu_ops(tmp_path):
         "layernorm": "pass",
         "matmul": "pass",
         "softmax_llm_buggy": "fail",
+        "log_softmax": "pass",
+        "log_softmax_llm_buggy": "pass",
     }

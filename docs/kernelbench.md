@@ -1,6 +1,6 @@
 # The corpus in KernelBench format
 
-`python -m gpuemu_corpus.export kernelbench` writes the 26 ops as
+`python -m gpuemu_corpus.export kernelbench` writes the 28 ops as
 [KernelBench](https://github.com/ScalingIntelligence/KernelBench)
 (problem, solution) pairs, so KernelBench, or any harness that reads its format
 (robust-kbench, KernelBench-Verified and others), can score its own correctness
@@ -13,7 +13,7 @@ KernelBench run on a GPU has been made with them yet, and no result is claimed.
 
 ```bash
 pip install "gpuemu-corpus[kernelbench] @ git+https://github.com/skelf-labs/gpuemu-corpus.git"
-python -m gpuemu_corpus.export kernelbench --out kb-export        # all 26 ops
+python -m gpuemu_corpus.export kernelbench --out kb-export        # all 28 ops
 python -m gpuemu_corpus.export kernelbench --out kb-export --ops softmax,softmax_llm_buggy
 ```
 
@@ -54,19 +54,19 @@ uv run python scripts/run_and_check.py ref_origin=local \
     eval_mode=local backend=triton
 ```
 
-Loop over `manifest.json` to score all 26, and count how many `buggy` entries
+Loop over `manifest.json` to score all 28, and count how many `buggy` entries
 your check rejects and how many `control` entries it accepts.
 
 Things to know before reading the numbers:
 
-- The four numpy stand-ins (`softmax`, `layernorm`, `matmul`,
+- The six numpy stand-ins (`log_softmax`, `log_softmax_llm_buggy`, `softmax`, `layernorm`, `matmul`,
   `softmax_llm_buggy`) are CPU code. They are useful for checking a harness's
   plumbing, but KernelBench's static checks may reject a `ModelNew` that does
   no GPU work, so score them separately or leave them out.
 - `ModelNew` copies tensors to and from numpy around the kernel call; timing
   numbers from these files mean nothing.
 - Under KernelBench's fp32 rule (`allclose`, atol = rtol = 1e-4) on the exported
-  inputs, the three numpy controls pass and `softmax_llm_buggy` fails, on a CPU
+  inputs, the four numpy controls and `log_softmax_llm_buggy` pass and `softmax_llm_buggy` fails, on a CPU
   (`tests/test_export_kernelbench.py`). The Triton ops have not been run in this
   format.
 
@@ -77,5 +77,5 @@ defines `Model`, `ModelNew`, `get_inputs` and `get_init_inputs`, that each
 solution starts with its corpus kernel verbatim, and, with torch installed (the
 `kernelbench export` CI job, CPU-only torch): that each exported `Model` gives
 exactly the output of its `ref_fp64.py` run as the daemon runs it, that the
-numpy kernels behave as labelled, and that the Triton solutions load and ask for
+only `softmax_llm_buggy` fails on these narrow-range inputs, and that the Triton solutions load and ask for
 a CUDA GPU.

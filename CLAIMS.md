@@ -13,10 +13,10 @@ Last checked: 2026-12-17.
 
 | Claim | Evidence | Command | Commit |
 |---|---|---|---|
-| 26 ops: 16 controls, 10 buggy variants | `gpuemu_corpus/data/*/meta.json` | `pytest tests/test_receipts.py::test_corpus_shape` | every commit (CI) |
-| Controls: 13 Triton + 3 numpy; 22 ops are Triton (`requires_gpu: true`), 4 numpy | same files | `python -c` over `meta.json` (`source`, `requires_gpu`) | `196b573` |
-| `benchmark_verdict` is `pass` for all 26 ops | same files | `pytest tests/test_receipts.py` | every commit (CI) |
-| 24 of 26 ops have `notes` | same files | as above | `196b573` |
+| 28 ops: 17 controls, 11 buggy variants | `gpuemu_corpus/data/*/meta.json` | `pytest tests/test_receipts.py::test_corpus_shape` | every commit (CI) |
+| Controls: 13 Triton + 4 numpy; 22 ops are Triton (`requires_gpu: true`), 6 numpy | same files | `python -c` over `meta.json` (`source`, `requires_gpu`) | `4a3ddd5` |
+| `benchmark_verdict` is `pass` for all 28 ops | same files | `pytest tests/test_receipts.py` | every commit (CI) |
+| 26 of 28 ops have `notes` | same files | as above | `4a3ddd5` |
 
 ## Headline (P1, arXiv:2606.20128v2)
 
@@ -29,8 +29,8 @@ Last checked: 2026-12-17.
 
 | Claim | Evidence | Command | Commit | Hardware |
 |---|---|---|---|---|
-| 4 of 10 bugs and 10 of 16 controls run on a CPU; 4/4 bugs flagged, 0/10 controls flagged | [`results/cpu-local/summary.json`](results/cpu-local/summary.json), [`results/cpu-ptx/summary.json`](results/cpu-ptx/summary.json) (`not_run` lists the other 16 with reasons) | commands in [`results/README.md`](results/README.md#commands); seed 0, 30 iterations | `279b447` (gpuemu `a1b1cce`), in each `run.json` | i9-12950HX, Ubuntu 26.04.1, Python 3.12.14, numpy 2.5.5, Triton 3.9.0; CI `ubuntu-latest` matches |
-| `softmax_llm_buggy` 7/30 failed; 3 numpy controls 0/90 | `results/cpu-local/summary.json` | `--oracle local` | as above | as above |
+| 5 of 11 bugs and 11 of 17 controls run on a CPU; 4/5 bugs flagged, 0/11 controls flagged | [`results/cpu-local/summary.json`](results/cpu-local/summary.json), [`results/cpu-ptx/summary.json`](results/cpu-ptx/summary.json) (`not_run` lists the other 18 with reasons) | commands in [`results/README.md`](results/README.md#commands); seed 0, 30 iterations | See each `run.json` | Windows 11 (local), Ubuntu (PTX), Python 3.12.14, numpy 2.5.5 |
+| `softmax_llm_buggy` 7/30 failed; `log_softmax_llm_buggy` 0/30 on uniform inputs, fails on [0, -200] in `tests/test_log_softmax.py`; 4 numpy controls 0/120 | `results/cpu-local/summary.json` | `--oracle local` | as above | as above |
 | gelu, leaky_relu, silu bugs 29/30, 29/30, 30/30; 7 Triton controls 0/210 | `results/cpu-ptx/summary.json` | `--oracle ptx --dtypes float32` | as above | as above, 6 cores |
 | A default-path run (no `--corpus`) reproduces `cpu-local` with 0 mismatches | `scripts/check_receipts.py` output | `python drivers/p1_llm_kernels.py ... --kernels softmax,softmax_llm_buggy,layernorm,matmul` then `check_receipts.py` | `e8e5a22` | i9-12950HX |
 
@@ -41,7 +41,7 @@ No KernelBench run on a GPU has been made with the export; the rows below are wh
 | Claim | Evidence | Command | Commit | Hardware |
 |---|---|---|---|---|
 | Every op exports; each exported `Model` returns exactly its `ref_fp64.py` output | `tests/test_export_kernelbench.py` | `uv sync --extra dev --extra kernelbench && pytest tests/test_export_kernelbench.py` | every commit (CI `kernelbench-export` job) | CI `ubuntu-latest`, torch CPU |
-| Under KernelBench's fp32 rule (atol = rtol = 1e-4) on the exported inputs, the 3 numpy controls pass and `softmax_llm_buggy` fails | same test | as above | as above | as above |
+| Under KernelBench's fp32 rule (atol = rtol = 1e-4) on the exported inputs, the 4 numpy controls and `log_softmax_llm_buggy` pass and `softmax_llm_buggy` fails | same test | as above | as above | as above |
 
 ## P2, P3, P4
 

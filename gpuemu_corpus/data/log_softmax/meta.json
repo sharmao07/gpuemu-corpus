@@ -1,0 +1,21 @@
+{
+  "name": "log_softmax",
+  "source": "ai-assisted",
+  "benchmark_verdict": "pass",
+  "input_names": ["input"],
+  "reference": "log_softmax/ref_fp64.py",
+  "kernel": "log_softmax/kernel.py",
+  "dtypes": ["float32", "float16"],
+  "tolerances": {"float32": 1e-5, "float16": 2e-2},
+  "notes": "Stable last-axis log-softmax. Subtract the row maximum before summing exponentials and keep the result in log space.",
+  "op_schema": {
+    "name": "log_softmax",
+    "dims": [
+      {"name": "B", "candidates": [1, 2, 8]},
+      {"name": "S", "candidates": [1, 7, 128]},
+      {"name": "H", "candidates": [1, 3, 256, 1025]}
+    ],
+    "inputs": [{"name": "input", "dims": ["B", "S", "H"]}],
+    "output": {"name": "out", "dims": ["B", "S", "H"]}
+  }
+}
