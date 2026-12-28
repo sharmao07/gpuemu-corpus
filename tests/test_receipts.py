@@ -113,4 +113,4 @@ def test_cpu_receipt_is_complete(run):
 def test_cpu_ptx_receipt_covers_every_op():
     summary = json.loads((RESULTS / "cpu-ptx" / "summary.json").read_text())
     ran = {k["kernel"] for k in summary["kernels"]}
-    assert ran | set(summary["not_run"]) == set(CORPUS_OPS) - {"layernorm_llm_buggy"}
+    assert ran | set(summary["not_run"]) == set(CORPUS_OPS)
